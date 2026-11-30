@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StegoLab ID — Studio Steganografi & Forensik Citra Digital</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#070b14',
+                        panel: '#0d1322',
+                        cyber: {
+                            cyan: '#06b6d4',
+                            emerald: '#10b981',
+                            magenta: '#ec4899',
+                            violet: '#8b5cf6'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scan': 'scanLine 1.2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        scanLine: {
+                            '0%, 100%': { top: '0%' },
+                            '50%': { top: '96%' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #070b14;
+            color: #e2e8f0;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070b14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.65);
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(13, 19, 34, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.14);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+        }
+
+        .glass-panel-glow {
+            border-color: rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.12);
+        }
+
+        /* Checkerboard background untuk area gambar */
+        .bg-checkerboard {
+            background-color: #090e1a;
+            background-image: linear-gradient(45deg, #11192c 25%, transparent 25%),
+                              linear-gradient(-45deg, #11192c 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #11192c 75%),
+                              linear-gradient(-45deg, transparent 75%, #11192c 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        }
+
+        /* Pixelated rendering saat zoom tinggi */
+        .pixelated {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Transisi panel */
+        .fade-slide {
+            animation: fadeSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Range / Split Slider Handle */
+        .split-handle {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-950 relative overflow-x-hidden">
+
+    <!-- Latar Belakang Grid & Partikel Futuristik -->
+    <canvas id="bg-grid-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-45"></canvas>
+
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header Studio -->
+    <header class="sticky top-0 z-40 border-b border-cyan-500/15 bg-[#070b14]/85 backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-teal-500 to-emerald-500 p-[1px] shadow-lg shadow-cyan-500/20">
+                    <div class="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
+                        <svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-cyan-100 to-emerald-300 bg-clip-text text-transparent">
+                            StegoLab ID
+                        </span>
+                        <span class="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                            v2.5 Forensics
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Studio Steganografi LSB, Enkripsi Payload & Analisis Perbedaan Piksel</p>
+                </div>
+            </div>
+
+            <!-- Status Engine & Kontrol Audio -->
+            <div class="flex items-center gap-2.5">
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-500/25 text-xs text-emerald-300 font-mono">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>LOCAL ENGINE AKTIF</span>
+                </div>
+
+                <!-- Tombol Toggle Efek Suara Synth -->
+                <button id="btn-audio-toggle" onclick="toggleAudio()" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-cyan-400 transition" title="Aktifkan/Matikan Efek Suara Lab">
+                    <svg id="icon-sound-on" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Navigasi Workflow Pills -->
+        <nav class="glass-panel p-1.5 rounded-2xl mb-6 max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <button id="tab-btn-encode" onclick="switchTab('encode')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-lg shadow-cyan-500/20">
+                <span class="w-5 h-5 rounded-full bg-black/25 font-mono text-[11px] flex items-center justify-center">01</span>
+                <span>Sisipkan Pesan</span>
+            </button>
+
+            <button id="tab-btn-decode" onclick="switchTab('decode')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all flex items-center justify-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-slate-800 font-mono text-[11px] flex items-center justify-center">02</span>
+                <span>Ekstrak Pesan</span>
+            </button>
+
+            <button id="tab-btn-analyze" onclick="switchTab('analyze')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all flex items-center justify-center gap-2 relative">
+                <span class="w-5 h-5 rounded-full bg-slate-800 font-mono text-[11px] flex items-center justify-center">03</span>
+                <span>Lab Forensik & Analisis</span>
+                <span id="badge-analysis-ready" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            </button>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 01: SISIPKAN PESAN (ENCODE + ENKRIPSI + BIT-DEPTH)                -->
+        <!-- ===================================================================== -->
+        <section id="panel-encode" class="fade-slide space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri: Pemilihan Media & Parameter Stego -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- Step 1: Pilih Cover Image & Galeri Sampel -->
+                    <div class="glass-panel rounded-2xl p-5 sm:p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 font-mono text-xs border border-cyan-500/30">LANGKAH 1</span>
+                                Pilih Gambar Media (Cover Image)
+                            </h2>
+                            <span id="cover-dimensions" class="text-xs font-mono text-cyan-300 bg-cyan-950/50 border border-cyan-500/25 px-2.5 py-1 rounded-lg">
+                                Belum ada gambar
+                            </span>
+                        </div>
+
+                        <!-- Galeri 3 Gambar Sampel Prosedural -->
+                        <div class="mb-4">
+                            <p class="text-xs text-slate-400 mb-2.5">Pilih cepat dari galeri sampel resolusi tinggi atau unggah file Anda sendiri:</p>
+                            <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                                <button onclick="loadPresetSample('cyberpunk')" class="group text-left rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400/60 p-2 transition-all">
+                                    <div id="thumb-cyberpunk" class="w-full h-14 sm:h-16 rounded-lg mb-1.5 overflow-hidden bg-slate-950"></div>
+                                    <div class="text-[11px] font-semibold text-slate-200 group-hover:text-cyan-300 truncate">Kota Cyberpunk</div>
+                                    <div class="text-[10px] font-mono text-slate-500">480×320 px</div>
+                                </button>
+
+                                <button onclick="loadPresetSample('geometric')" class="group text-left rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-400/60 p-2 transition-all">
+                                    <div id="thumb-geometric" class="w-full h-14 sm:h-16 rounded-lg mb-1.5 overflow-hidden bg-slate-950"></div>
+                                    <div class="text-[11px] font-semibold text-slate-200 group-hover:text-emerald-300 truncate">Geometri & Gradien</div>
+                                    <div class="text-[10px] font-mono text-slate-500">480×320 px</div>
+                                </button>
+
+                                <button onclick="loadPresetSample('portrait')" class="group text-left rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-fuchsia-400/60 p-2 transition-all">
+                                    <div id="thumb-portrait" class="w-full h-14 sm:h-16 rounded-lg mb-1.5 overflow-hidden bg-slate-950"></div>
+                                    <div class="text-[11px] font-semibold text-slate-200 group-hover:text-fuchsia-300 truncate">Potret Neon Abstrak</div>
+                                    <div class="text-[10px] font-mono text-slate-500">480×320 px</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dropzone Upload -->
+                        <label id="encode-dropzone" for="encode-file-input" class="group relative flex flex-col items-center justify-center w-full py-5 border-2 border-dashed border-slate-700/90 hover:border-cyan-400 rounded-2xl cursor-pointer bg-[#070b14]/60 hover:bg-cyan-950/15 transition-all">
+                            <div class="flex items-center gap-3 px-4 text-center sm:text-left">
+                                <div class="w-10 h-10 rounded-xl bg-slate-800/90 group-hover:bg-cyan-500/20 text-slate-400 group-hover:text-cyan-300 flex items-center justify-center shrink-0 transition">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-xs sm:text-sm text-slate-200 font-medium">Seret & lepas gambar ke sini, atau <span class="text-cyan-400 underline">jelajahi file</span></p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">PNG, JPG, WEBP — Output otomatis dikunci ke PNG Lossless</p>
+                                </div>
+                            </div>
+                            <input id="encode-file-input" type="file" accept="image/*" class="hidden" onchange="handleCoverUpload(event)" />
+                        </label>
+                    </div>
+
+                    <!-- Step 2: Konfigurasi Pesan, Enkripsi & Kedalaman Bit -->
+                    <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 font-mono text-xs border border-cyan-500/30">LANGKAH 2</span>
+                                Pesan Rahasia & Parameter LSB
+                            </h2>
+                            <button onclick="insertDummySecret()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+                                + Isi Teks Rahasia Contoh
+                            </button>
+                        </div>
+
+                        <!-- Input Teks Rahasia -->
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1.5">
+                                <label for="secret-message-input" class="text-slate-300 font-medium">Payload Teks (UTF-8)</label>
+                                <span class="font-mono text-slate-400">
+                                    <span id="char-count" class="text-cyan-400 font-semibold">0</span> / <span id="max-capacity">0</span> byte
+                                </span>
+                            </div>
+                            <textarea id="secret-message-input" rows="4" oninput="updateCapacityCounter()" placeholder="Masukkan pesan rahasia, koordinat, atau kunci enkripsi yang akan ditanam ke dalam bit piksel gambar..." class="w-full rounded-xl bg-[#070b14]/90 border border-slate-700/80 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 text-slate-100 placeholder-slate-600 p-3.5 text-sm font-mono transition outline-none resize-none"></textarea>
+                            
+                            <!-- Capacity Gauge -->
+                            <div class="mt-2">
+                                <div class="w-full bg-slate-800/90 rounded-full h-1.5 overflow-hidden">
+                                    <div id="capacity-bar" class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <div class="flex justify-between text-[11px] text-slate-500 mt-1 font-mono">
+                                    <span id="lsb-mode-desc">Mode: 1-Bit LSB (Siluman / Tak Terlihat)</span>
+                                    <span id="capacity-percent">0.00% terpakai</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Grid Pengaturan Lanjutan: Bit-Depth Selector & Password Cipher -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/80">
+                            <!-- Pemilih Bit-Depth -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-2">Kedalaman Bit LSB (Bit-Depth)</label>
+                                <div class="grid grid-cols-3 gap-1.5 bg-[#070b14] p-1 rounded-xl border border-slate-800">
+                                    <button type="button" onclick="setBitDepth(1)" id="bit-btn-1" class="py-1.5 px-2 rounded-lg text-xs font-mono font-semibold bg-cyan-600 text-white shadow transition">
+                                        1-Bit
+                                    </button>
+                                    <button type="button" onclick="setBitDepth(2)" id="bit-btn-2" class="py-1.5 px-2 rounded-lg text-xs font-mono text-slate-400 hover:text-white transition">
+                                        2-Bit
+                                    </button>
+                                    <button type="button" onclick="setBitDepth(4)" id="bit-btn-4" class="py-1.5 px-2 rounded-lg text-xs font-mono text-slate-400 hover:text-white transition">
+                                        4-Bit
+                                    </button>
+                                </div>
+                                <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">
+                                    1-bit paling aman. 4-bit kapasitas 4× lebih besar namun menimbulkan noise visual.
+                                </p>
+                            </div>
+
+                            <!-- Password Enkripsi XOR-Stream -->
+                            <div>
+                                <label for="encode-password" class="block text-xs font-medium text-slate-300 mb-2 flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                    </svg>
+                                    <span>Kunci Enkripsi (Opsional)</span>
+                                </label>
+                                <input id="encode-password" type="password" placeholder="Kosongkan jika tanpa sandi..." class="w-full rounded-xl bg-[#070b14] border border-slate-800 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 text-slate-100 placeholder-slate-600 px-3 py-2 text-xs font-mono outline-none transition" />
+                                <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">
+                                    Mengacak byte payload dengan PRNG XOR-Stream sebelum disisipkan ke piksel.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Eksekusi Encode -->
+                        <button id="btn-encode-process" onclick="encodeLSB()" disabled class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2.5">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                            </svg>
+                            <span>Encode & Sisipkan ke Piksel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Pratinjau Hasil & Unduh -->
+                <div class="lg:col-span-5">
+                    <div class="glass-panel rounded-2xl p-5 sm:p-6 h-full flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-xs border border-emerald-500/30">OUTPUT</span>
+                                Pratinjau Citra
+                            </h2>
+                            <span id="encode-status-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-800/90 text-slate-400 border border-slate-700">
+                                STANDBY
+                            </span>
+                        </div>
+
+                        <!-- Viewport Pratinjau + Efek Scanner -->
+                        <div class="relative flex-1 min-h-[290px] rounded-2xl bg-checkerboard border border-slate-800/90 flex items-center justify-center overflow-hidden p-3">
+                            <!-- Garis Scanner Animasi saat proses -->
+                            <div id="encode-scan-line" class="hidden absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_#22d3ee] animate-scan z-20"></div>
+
+                            <div id="encode-empty-state" class="text-center p-6">
+                                <div class="w-12 h-12 rounded-2xl bg-slate-900/90 border border-slate-800 text-slate-500 flex items-center justify-center mx-auto mb-3">
+                                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <p class="text-xs text-slate-400">Pilih gambar sampel atau unggah foto untuk memulai</p>
+                            </div>
+                            <img id="encode-preview-img" class="hidden max-h-[340px] w-auto object-contain rounded-lg shadow-xl" alt="Pratinjau Gambar" />
+                        </div>
+
+                        <!-- Panel Hasil Setelah Encode -->
+                        <div id="encode-result-actions" class="hidden mt-5 pt-4 border-t border-slate-800/80 space-y-3 fade-slide">
+                            <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-200 flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span id="encode-success-summary">Payload berhasil ditanam ke citra PNG. Data siap dianalisis di Lab Forensik.</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <a id="btn-download-stego" download="stegolab_encoded.png" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm text-center shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                    <span>Unduh Stego (.PNG)</span>
+                                </a>
+
+                                <button onclick="switchTab('analyze')" class="py-2.5 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                    </svg>
+                                    <span>Buka Lab Forensik</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 02: EKSTRAK PESAN (DECODE + DEKRIPSI)                             -->
+        <!-- ===================================================================== -->
+        <section id="panel-decode" class="hidden fade-slide space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri: Input Gambar Stego & Kunci Dekripsi -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+                        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 font-mono text-xs border border-cyan-500/30">INPUT</span>
+                            Muat Gambar Stego (.PNG)
+                        </h2>
+
+                        <label for="decode-file-input" class="group flex flex-col items-center justify-center w-full py-6 border-2 border-dashed border-slate-700 hover:border-cyan-400 rounded-2xl cursor-pointer bg-[#070b14]/60 hover:bg-cyan-950/15 transition-all">
+                            <svg class="w-8 h-8 mb-2 text-slate-400 group-hover:text-cyan-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            <p class="text-xs sm:text-sm text-slate-200 font-medium">Pilih file gambar PNG berisi pesan</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Harus format PNG asli tanpa kompresi ulang</p>
+                            <input id="decode-file-input" type="file" accept="image/png,image/*" class="hidden" onchange="handleDecodeUpload(event)" />
+                        </label>
+
+                        <!-- Shortcut Gunakan Hasil Stego Terakhir -->
+                        <div id="use-generated-stego-box" class="hidden">
+                            <button onclick="loadGeneratedStegoToDecode()" class="w-full py-2.5 px-4 rounded-xl bg-cyan-950/50 hover:bg-cyan-900/50 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                <span>Gunakan Hasil Stego Terakhir dari Tab 01</span>
+                            </button>
+                        </div>
+
+                        <!-- Pratinjau & Input Kunci -->
+                        <div id="decode-preview-wrapper" class="hidden space-y-4 pt-3 border-t border-slate-800/80">
+                            <div class="rounded-xl bg-checkerboard border border-slate-800 p-2.5 flex justify-center">
+                                <img id="decode-preview-img" class="max-h-40 object-contain rounded" alt="Pratinjau Stego" />
+                            </div>
+
+                            <div>
+                                <label for="decode-password" class="block text-xs font-medium text-slate-300 mb-1.5">Kunci Dekripsi (Jika pesan dikunci)</label>
+                                <input id="decode-password" type="password" placeholder="Masukkan kata sandi..." class="w-full rounded-xl bg-[#070b14] border border-slate-800 focus:border-cyan-400 text-slate-100 placeholder-slate-600 px-3 py-2 text-xs font-mono outline-none transition" />
+                            </div>
+
+                            <button onclick="decodeLSB()" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                                </svg>
+                                <span>Ekstrak & Dekripsi Pesan</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Terminal Hasil Dekripsi -->
+                <div class="lg:col-span-7">
+                    <div class="glass-panel rounded-2xl p-5 sm:p-6 h-full flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-xs border border-emerald-500/30">TERMINAL</span>
+                                Hasil Ekstraksi Payload
+                            </h2>
+                            <button id="btn-copy-decoded" onclick="copyDecodedText()" class="hidden text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                <span>Salin Teks</span>
+                            </button>
+                        </div>
+
+                        <div id="decoded-output-box" class="flex-1 min-h-[260px] rounded-xl bg-[#050810] border border-slate-800/90 p-4 font-mono text-sm text-emerald-300 whitespace-pre-wrap break-words overflow-y-auto shadow-inner">
+                            <span class="text-slate-600 italic">// Menunggu gambar Stego untuk dipindai signature STEG...</span>
+                        </div>
+
+                        <div id="decode-meta-info" class="hidden mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 bg-[#070b14]/80 px-3.5 py-2.5 rounded-xl border border-slate-800">
+                            <span id="decode-signature-badge" class="text-emerald-400">SIGNATURE: STEG VALID</span>
+                            <span id="decoded-byte-length">0 byte</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 03: LAB FORENSIK & ANALISIS PERBEDAAN (STEGANALYSIS STUDIO)       -->
+        <!-- ===================================================================== -->
+        <section id="panel-analyze" class="hidden fade-slide space-y-6">
+            
+            <!-- Banner Kosong Jika Belum Ada Data -->
+            <div id="analyze-empty-banner" class="glass-panel rounded-2xl p-8 sm:p-10 text-center max-w-2xl mx-auto">
+                <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-white mb-2">Lab Forensik Siap Menganalisis</h3>
+                <p class="text-xs sm:text-sm text-slate-400 mb-6 leading-relaxed">
+                    Untuk melihat perbandingan matematis dan visual antara Gambar Asli vs. Gambar Stego, silakan sisipkan pesan di <strong>Tab 01</strong> terlebih dahulu atau jalankan simulasi otomatis.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="switchTab('encode')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition">
+                        Kembali ke Tab 01
+                    </button>
+                    <button onclick="runDemoAnalysis()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-cyan-500/20 transition">
+                        Jalankan Simulasi Forensik Instan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Forensik Lengkap -->
+            <div id="analyze-dashboard" class="hidden space-y-6">
+                
+                <!-- 1. Kartu Metrik Kuantitatif (4 Kolom) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
+                            <span>PIKSEL TERMODIFIKASI</span>
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                        </div>
+                        <div id="metric-changed-pixels" class="text-2xl font-extrabold font-mono text-white">0</div>
+                        <div id="metric-changed-percent" class="text-xs text-cyan-400 mt-1 font-mono">0.00% piksel</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
+                            <span>MSE (MEAN SQUARED ERROR)</span>
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        </div>
+                        <div id="metric-mse" class="text-2xl font-extrabold font-mono text-white">0.000000</div>
+                        <div class="text-xs text-slate-500 mt-1">0 = identik sempurna</div>
+                    </div>
+
+                    <div class="glass-panel glass-panel-glow rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
+                            <span>PSNR (RASIO SINYAL)</span>
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        </div>
+                        <div id="metric-psnr" class="text-2xl font-extrabold font-mono text-emerald-400">∞ dB</div>
+                        <div id="metric-psnr-badge" class="text-xs text-emerald-300/80 mt-1">Tak terdeteksi mata</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
+                            <span>BIT FLIP & SELISIH MAKS.</span>
+                            <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+                        </div>
+                        <div id="metric-bit-flips" class="text-2xl font-extrabold font-mono text-white">0 bit</div>
+                        <div id="metric-max-diff" class="text-xs text-pink-400 mt-1 font-mono">Delta RGB maks: ±1</div>
+                    </div>
+                </div>
+
+                <!-- 2. Kesimpulan Analisis Forensik -->
+                <div class="glass-panel rounded-2xl p-5 border-l-4 border-l-cyan-400">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold mb-1">Laporan Kesimpulan Steganalisis</h3>
+                            <p id="analysis-conclusion-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Interactive Split-Screen Slider & Forensic View Mode -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- Kiri: Split-Screen Before/After Slider -->
+                    <div class="lg:col-span-6 glass-panel rounded-2xl p-5 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Komparasi Geser (Original vs. Stego)</h3>
+                                <p class="text-[11px] text-slate-400">Geser garis pemisah atau klik piksel untuk inspeksi</p>
+                            </div>
+                            <!-- Kontrol Zoom -->
+                            <div class="flex items-center gap-1 bg-[#070b14] p-1 rounded-lg border border-slate-800">
+                                <button onclick="setZoomLevel(1)" id="zoom-btn-1" class="px-2 py-0.5 rounded text-[11px] font-mono bg-cyan-600 text-white">1x</button>
+                                <button onclick="setZoomLevel(2)" id="zoom-btn-2" class="px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white">2x</button>
+                                <button onclick="setZoomLevel(4)" id="zoom-btn-4" class="px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white">4x</button>
+                            </div>
+                        </div>
+
+                        <!-- Container Split View -->
+                        <div id="split-viewport" class="relative w-full h-[300px] sm:h-[340px] rounded-xl bg-checkerboard border border-slate-800 overflow-hidden select-none cursor-crosshair flex items-center justify-center">
+                            <div id="split-canvas-wrapper" class="relative inline-block transition-transform duration-150 origin-center">
+                                <!-- Layer Bawah: Gambar Stego -->
+                                <canvas id="canvas-split-stego" class="block max-w-full max-h-[320px] pixelated"></canvas>
+                                <!-- Layer Atas: Gambar Original terpotong sesuai slider -->
+                                <div id="split-orig-clip" class="absolute inset-0 overflow-hidden" style="width: 50%;">
+                                    <canvas id="canvas-split-orig" class="block max-w-none max-h-[320px] pixelated"></canvas>
+                                </div>
+                                <!-- Garis Pemisah Vertikal -->
+                                <div id="split-divider" class="absolute top-0 bottom-0 w-0.5 bg-cyan-400 split-handle pointer-events-none" style="left: 50%;">
+                                    <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#070b14] border-2 border-cyan-400 flex items-center justify-center text-cyan-300 shadow-lg">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" transform="rotate(90 12 12)" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Label Sudut -->
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-slate-200 border border-slate-700 pointer-events-none">ORIGINAL</span>
+                            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-cyan-950/80 text-[10px] font-mono text-cyan-300 border border-cyan-500/40 pointer-events-none">STEGO</span>
+                        </div>
+
+                        <!-- Range Slider Input untuk aksesibilitas mudah -->
+                        <div class="mt-3 flex items-center gap-3">
+                            <span class="text-[11px] font-mono text-slate-400">Original</span>
+                            <input id="split-range-input" type="range" min="0" max="100" value="50" oninput="updateSplitPosition(this.value)" class="flex-1 accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+                            <span class="text-[11px] font-mono text-cyan-400">Stego</span>
+                        </div>
+                    </div>
+
+                    <!-- Kanan: Peta Perbedaan & LSB Bit-Plane Viewer -->
+                    <div class="lg:col-span-6 glass-panel rounded-2xl p-5 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Peta Anomali & LSB Bit-Plane</h3>
+                                <p id="forensic-map-desc" class="text-[11px] text-slate-400">Menyoroti lokasi bit piksel yang dimodifikasi</p>
+                            </div>
+
+                            <!-- Mode Filter Forensik -->
+                            <select id="forensic-mode-select" onchange="changeForensicMode(this.value)" class="bg-[#070b14] border border-slate-700 text-cyan-300 text-xs font-mono rounded-lg px-2.5 py-1.5 outline-none focus:border-cyan-400">
+                                <option value="neon">Diff Map: Neon Biner (255x)</option>
+                                <option value="amp50">Diff Map: Amplifikasi 50x</option>
+                                <option value="raw">Diff Map: Selisih Asli (1x)</option>
+                                <option value="lsb_r">LSB Plane: Kanal Merah (R)</option>
+                                <option value="lsb_g">LSB Plane: Kanal Hijau (G)</option>
+                                <option value="lsb_b">LSB Plane: Kanal Biru (B)</option>
+                            </select>
+                        </div>
+
+                        <div class="relative w-full h-[300px] sm:h-[340px] rounded-xl bg-black border border-slate-800 flex items-center justify-center overflow-hidden p-2">
+                            <canvas id="canvas-forensic-map" class="max-w-full max-h-full object-contain rounded pixelated cursor-crosshair"></canvas>
+                        </div>
+
+                        <p class="mt-3 text-[11px] text-slate-400 leading-snug">
+                            <strong class="text-pink-400">Petunjuk Forensik:</strong> Pada mode <em>LSB Plane</em>, area alami foto tampak bertekstur organik, sedangkan pita noise acak di bagian atas menandakan injeksi bit steganografi.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 4. Inspektor Piksel Interaktif (Koordinat X,Y & Biner) + Histogram RGB -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- Inspektor Piksel Bit-Level -->
+                    <div class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Inspektor Bit-Level Piksel</h3>
+                                <p class="text-[11px] text-slate-400">Klik pada gambar di atas untuk memeriksa piksel tertentu, atau pilih piksel cepat</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="inspectPixelAt(0, 0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700">Piksel (0,0)</button>
+                                <button onclick="inspectFirstModifiedPixel()" class="px-2.5 py-1 rounded-lg bg-pink-950/60 hover:bg-pink-900/60 text-[11px] font-mono text-pink-300 border border-pink-500/30">Piksel Berubah #1</button>
+                            </div>
+                        </div>
+
+                        <!-- Kartu Detail Piksel Terpilih -->
+                        <div class="bg-[#060911] border border-slate-800 rounded-xl p-4 space-y-3">
+                            <div class="flex items-center justify-between text-xs font-mono border-b border-slate-800 pb-2">
+                                <span id="insp-coord" class="text-cyan-400 font-bold">Koordinat: (X: 0, Y: 0)</span>
+                                <span id="insp-status" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Menunggu</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
+                                <!-- Original Pixel -->
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center gap-2 text-slate-400">
+                                        <span id="insp-orig-swatch" class="w-4 h-4 rounded border border-white/20 inline-block"></span>
+                                        <span>ASLI: <strong id="insp-orig-rgb" class="text-white">RGB(0, 0, 0)</strong></span>
+                                    </div>
+                                    <div id="insp-orig-bits" class="space-y-1 text-[11px] bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/80">
+                                        <!-- Diisi JS -->
+                                    </div>
+                                </div>
+
+                                <!-- Stego Pixel -->
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center gap-2 text-slate-400">
+                                        <span id="insp-stego-swatch" class="w-4 h-4 rounded border border-white/20 inline-block"></span>
+                                        <span>STEGO: <strong id="insp-stego-rgb" class="text-cyan-300">RGB(0, 0, 0)</strong></span>
+                                    </div>
+                                    <div id="insp-stego-bits" class="space-y-1 text-[11px] bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/80">
+                                        <!-- Diisi JS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Histogram RGB Overlay -->
+                    <div class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Histogram Distribusi RGB</h3>
+                                <p class="text-[11px] text-slate-400">Garis putus-putus = Original | Garis solid = Stego</p>
+                            </div>
+                        </div>
+                        <div class="flex-1 min-h-[190px] bg-[#060911] border border-slate-800 rounded-xl p-2 flex items-center justify-center">
+                            <canvas id="canvas-histogram" class="w-full h-44"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-slate-800/70 py-4 px-4 text-center text-[11px] text-slate-500 font-mono">
+        StegoLab ID v2.5 — Pemrosesan Bit-Level 100% Lokal di Browser Anda. Privasi Terjaga Tanpa Unggah ke Server.
+    </footer>
+
+    <!-- Canvas Pemrosesan Tersembunyi -->
+    <canvas id="work-canvas" class="hidden"></canvas>
+
+    <script>
+        // =========================================================================
+        // 1. STATE APLIKASI & KONSTANTA PROTOKOL STEGANOGRAFI
+        // =========================================================================
+        const MAGIC_BYTES = [0x53, 0x54, 0x45, 0x47]; // "STEG"
+        const state = {
+            originalImageData: null,
+            stegoImageData: null,
+            stegoDataUrl: null,
+            decodeImageData: null,
+            bitDepth: 1,              // 1, 2, atau 4 bit per channel
+            forensicMode: 'neon',     // neon, amp50, raw, lsb_r, lsb_g, lsb_b
+            zoomLevel: 1,
+            splitPercent: 50,
+            lastPayloadBytes: 0,
+            lastEncrypted: false,
+            soundEnabled: true
+        };
+
+        // =========================================================================
+        // 2. WEB AUDIO API SYNTH (EFEK SUARA FUTURISTIK HALUS)
+        // =========================================================================
+        let audioCtx = null;
+        function playTone(freq = 600, type = 'sine', duration = 0.06, vol = 0.04) {
+            if (!state.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) { /* Abaikan jika browser memblokir audio */ }
+        }
+
+        function toggleAudio() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+            if (state.soundEnabled) playTone(880, 'sine', 0.08);
+        }
+
+        // =========================================================================
+        // 3. LATAR BELAKANG GRID ANIMASI HALUS
+        // =========================================================================
+        function initBackgroundGrid() {
+            const canvas = document.getElementById('bg-grid-canvas');
+            const ctx = canvas.getContext('2d');
+            let w, h, offset = 0;
+
+            function resize() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+                const step = 44;
+                offset = (offset + 0.15) % step;
+
+                ctx.strokeStyle = 'rgba(6, 182, 212, 0.06)';
+                ctx.lineWidth = 1;
+
+                for (let x = offset; x < w; x += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, h);
+                    ctx.stroke();
+                }
+                for (let y = offset; y < h; y += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(w, y);
+                    ctx.stroke();
+                }
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // =========================================================================
+        // 4. NOTIFIKASI TOAST & NAVIGASI TAB
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-100'
+            };
+
+            toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md text-xs flex items-center gap-2.5 fade-slide ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full shrink-0 ${type === 'success' ? 'bg-emerald-400' : type === 'error' ? 'bg-rose-400' : 'bg-cyan-400'}"></span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            if (type === 'success') playTone(740, 'triangle', 0.12);
+            else if (type === 'error') playTone(220, 'sawtooth', 0.16);
+            else playTone(520, 'sine', 0.06);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3400);
+        }
+
+        function switchTab(tabName) {
+            playTone(620, 'sine', 0.05);
+            const tabs = ['encode', 'decode', 'analyze'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`panel-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-lg shadow-cyan-500/20';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all flex items-center justify-center gap-2 relative';
+                }
+            });
+
+            if (tabName === 'analyze') {
+                document.getElementById('badge-analysis-ready').classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 5. GENERATOR 3 GAMBAR SAMPEL PROSEDURAL BERKUALITAS TINGGI
+        // =========================================================================
+        function drawSampleToCanvas(type, targetCanvas, width = 480, height = 320) {
+            targetCanvas.width = width;
+            targetCanvas.height = height;
+            const ctx = targetCanvas.getContext('2d');
+
+            if (type === 'cyberpunk') {
+                // Langit malam neon & siluet gedung kota futuristik
+                const sky = ctx.createLinearGradient(0, 0, 0, height);
+                sky.addColorStop(0, '#090d16');
+                sky.addColorStop(0.55, '#1e1b4b');
+                sky.addColorStop(1, '#311042');
+                ctx.fillStyle = sky;
+                ctx.fillRect(0, 0, width, height);
+
+                // Bulan / Matahari Synthwave
+                const sun = ctx.createLinearGradient(0, 40, 0, 210);
+                sun.addColorStop(0, '#f43f5e');
+                sun.addColorStop(1, '#f59e0b');
+                ctx.fillStyle = sun;
+                ctx.beginPath();
+                ctx.arc(width * 0.5, height * 0.45, 75, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Gedung-gedung siluet dengan jendela neon
+                const buildings = [
+                    { x: 10, w: 65, h: 170 }, { x: 80, w: 55, h: 210 },
+                    { x: 145, w: 80, h: 150 }, { x: 240, w: 70, h: 230 },
+                    { x: 320, w: 60, h: 185 }, { x: 390, w: 80, h: 205 }
+                ];
+                buildings.forEach((b, idx) => {
+                    ctx.fillStyle = '#070a12';
+                    ctx.fillRect(b.x, height - b.h, b.w, b.h);
+                    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(6, 182, 212, 0.5)' : 'rgba(236, 72, 153, 0.5)';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(b.x, height - b.h, b.w, b.h);
+
+                    // Jendela kecil
+                    for (let wy = height - b.h + 12; wy < height - 15; wy += 16) {
+                        for (let wx = b.x + 10; wx < b.x + b.w - 12; wx += 14) {
+                            if ((wx + wy) % 3 !== 0) {
+                                ctx.fillStyle = (wx * wy) % 2 === 0 ? '#22d3ee' : '#f472b6';
+                                ctx.fillRect(wx, wy, 6, 8);
+                            }
+                        }
+                    }
+                });
+            } else if (type === 'geometric') {
+                // Pola geometris & gradasi halus (ideal untuk menguji LSB plane)
+                const grad = ctx.createLinearGradient(0, 0, width, height);
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(0.5, '#064e3b');
+                grad.addColorStop(1, '#1e3a8a');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                for (let i = 0; i < 14; i++) {
+                    ctx.strokeStyle = `hsla(${160 + i * 12}, 80%, 60%, 0.35)`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(width / 2, height / 2, 20 + i * 16, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Prisma segitiga tengah
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(width / 2, 55);
+                ctx.lineTo(width / 2 + 110, height - 60);
+                ctx.lineTo(width / 2 - 110, height - 60);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                // Potret Neon Abstrak dengan gradasi kulit/cahaya kompleks
+                ctx.fillStyle = '#0c0a18';
+                ctx.fillRect(0, 0, width, height);
+
+                const glow1 = ctx.createRadialGradient(160, 140, 10, 160, 140, 180);
+                glow1.addColorStop(0, 'rgba(236, 72, 153, 0.7)');
+                glow1.addColorStop(1, 'rgba(12, 10, 24, 0)');
+                ctx.fillStyle = glow1;
+                ctx.fillRect(0, 0, width, height);
+
+                const glow2 = ctx.createRadialGradient(330, 180, 10, 330, 180, 170);
+                glow2.addColorStop(0, 'rgba(6, 182, 212, 0.65)');
+                glow2.addColorStop(1, 'rgba(12, 10, 24, 0)');
+                ctx.fillStyle = glow2;
+                ctx.fillRect(0, 0, width, height);
+
+                // Siluet wajah/topeng futuristik
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.ellipse(width / 2, height / 2 - 10, 68, 92, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Visor Cyber
+                const visor = ctx.createLinearGradient(width / 2 - 55, 0, width / 2 + 55, 0);
+                visor.addColorStop(0, '#ec4899');
+                visor.addColorStop(0.5, '#22d3ee');
+                visor.addColorStop(1, '#10b981');
+                ctx.fillStyle = visor;
+                ctx.fillRect(width / 2 - 52, height / 2 - 28, 104, 22);
+            }
+
+            // Kunci Alpha = 255 di seluruh piksel agar tidak terjadi premultiplied alpha shift
+            const imgData = ctx.getImageData(0, 0, width, height);
+            for (let i = 3; i < imgData.data.length; i += 4) {
+                imgData.data[i] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return imgData;
+        }
+
+        function initSampleThumbnails() {
+            ['cyberpunk', 'geometric', 'portrait'].forEach(type => {
+                const container = document.getElementById(`thumb-${type}`);
+                const c = document.createElement('canvas');
+                c.className = 'w-full h-full object-cover';
+                drawSampleToCanvas(type, c, 240, 160);
+                container.appendChild(c);
+            });
+        }
+
+        function loadPresetSample(type, callback) {
+            const canvas = document.getElementById('work-canvas');
+            const imgData = drawSampleToCanvas(type, canvas, 480, 320);
+            setCoverImageData(imgData, canvas.toDataURL('image/png'));
+            const names = {
+                cyberpunk: 'Kota Cyberpunk',
+                geometric: 'Geometri & Gradien',
+                portrait: 'Potret Neon Abstrak'
+            };
+            showToast(`Sampel "${names[type]}" (480×320 px) dimuat.`, 'info');
+            if (typeof callback === 'function') callback();
+        }
+
+        // =========================================================================
+        // 6. UPLOAD COVER & DRAG-AND-DROP
+        // =========================================================================
+        function setupDragAndDrop() {
+            const dz = document.getElementById('encode-dropzone');
+            ['dragenter', 'dragover'].forEach(evt => {
+                dz.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dz.classList.add('border-cyan-400', 'bg-cyan-950/25');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dz.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dz.classList.remove('border-cyan-400', 'bg-cyan-950/25');
+                });
+            });
+            dz.addEventListener('drop', e => {
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    processImageFile(file, true);
+                } else {
+                    showToast('Harap jatuhkan file gambar yang valid.', 'error');
+                }
+            });
+        }
+
+        function handleCoverUpload(event) {
+            const file = event.target.files[0];
+            if (file) processImageFile(file, true);
+        }
+
+        function processImageFile(file, isCover = true) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.getElementById('work-canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+
+                    const imgData = ctx.getImageData(0, 0, img.width, img.height);
+                    // Pastikan Alpha = 255 pada cover image agar perbandingan murni pada kanal RGB
+                    if (isCover) {
+                        for (let i = 3; i < imgData.data.length; i += 4) {
+                            imgData.data[i] = 255;
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                        setCoverImageData(imgData, canvas.toDataURL('image/png'));
+                        showToast(`Cover image dimuat (${img.width}×${img.height} px).`, 'info');
+                    } else {
+                        state.decodeImageData = imgData;
+                        document.getElementById('decode-preview-img').src = e.target.result;
+                        document.getElementById('decode-preview-wrapper').classList.remove('hidden');
+                        showToast('Gambar Stego siap dipindai.', 'info');
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setCoverImageData(imgData, previewSrc) {
+            state.originalImageData = imgData;
+            state.stegoImageData = null;
+
+            document.getElementById('encode-result-actions').classList.add('hidden');
+            document.getElementById('encode-status-badge').textContent = 'COVER SIAP';
+            document.getElementById('encode-status-badge').className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+
+            document.getElementById('cover-dimensions').textContent = `${imgData.width} × ${imgData.height} px`;
+            const previewImg = document.getElementById('encode-preview-img');
+            previewImg.src = previewSrc;
+            previewImg.classList.remove('hidden');
+            document.getElementById('encode-empty-state').classList.add('hidden');
+
+            updateCapacityCounter();
+        }
+
+        // =========================================================================
+        // 7. KAPASITAS, BIT-DEPTH & CIPHER XOR-STREAM
+        // =========================================================================
+        function setBitDepth(bits) {
+            state.bitDepth = bits;
+            playTone(540 + bits * 80, 'sine', 0.05);
+
+            [1, 2, 4].forEach(b => {
+                const btn = document.getElementById(`bit-btn-${b}`);
+                if (b === bits) {
+                    btn.className = 'py-1.5 px-2 rounded-lg text-xs font-mono font-semibold bg-cyan-600 text-white shadow transition';
+                } else {
+                    btn.className = 'py-1.5 px-2 rounded-lg text-xs font-mono text-slate-400 hover:text-white transition';
+                }
+            });
+
+            const desc = {
+                1: 'Mode: 1-Bit LSB (Siluman / Tak Terlihat)',
+                2: 'Mode: 2-Bit LSB (Kapasitas 2× / Noise Sangat Halus)',
+                4: 'Mode: 4-Bit LSB (Kapasitas 4× / Terlihat di Analisis)'
+            };
+            document.getElementById('lsb-mode-desc').textContent = desc[bits];
+            updateCapacityCounter();
+        }
+
+        function getMaxCapacityBytes(imgData, bitDepth = state.bitDepth) {
+            if (!imgData) return 0;
+            // Header = 9 byte (4 byte Magic "STEG" + 1 byte Flags/BitDepth + 4 byte Panjang) = 72 bit
+            const headerBits = 72;
+            const totalPixels = imgData.width * imgData.height;
+            const totalAvailableBits = (totalPixels * 3 * bitDepth) - headerBits;
+            return Math.max(0, Math.floor(totalAvailableBits / 8));
+        }
+
+        function updateCapacityCounter() {
+            const text = document.getElementById('secret-message-input').value;
+            const byteLength = new TextEncoder().encode(text).length;
+            const maxBytes = getMaxCapacityBytes(state.originalImageData, state.bitDepth);
+
+            document.getElementById('char-count').textContent = byteLength.toLocaleString('id-ID');
+            document.getElementById('max-capacity').textContent = maxBytes.toLocaleString('id-ID');
+
+            const bar = document.getElementById('capacity-bar');
+            const pctEl = document.getElementById('capacity-percent');
+            const btn = document.getElementById('btn-encode-process');
+
+            if (!state.originalImageData || maxBytes === 0) {
+                bar.style.width = '0%';
+                pctEl.textContent = 'Pilih gambar media';
+                btn.disabled = true;
+                return;
+            }
+
+            const pct = Math.min(100, (byteLength / maxBytes) * 100);
+            bar.style.width = `${pct}%`;
+            pctEl.textContent = `${pct.toFixed(2)}% terpakai`;
+
+            if (byteLength > maxBytes) {
+                bar.className = 'bg-rose-500 h-1.5 rounded-full transition-all duration-300';
+                pctEl.textContent = 'Kapasitas penuh!';
+                btn.disabled = true;
+            } else if (byteLength === 0) {
+                bar.className = 'bg-gradient-to-r from-cyan-500 to-emerald-400 h-1.5 rounded-full transition-all duration-300';
+                btn.disabled = true;
+            } else {
+                bar.className = 'bg-gradient-to-r from-cyan-500 to-emerald-400 h-1.5 rounded-full transition-all duration-300';
+                btn.disabled = false;
+            }
+        }
+
+        function insertDummySecret() {
+            document.getElementById('secret-message-input').value =
+                "OPERASI SANDI GARUDA-09 // Koordinat titik temu: -6.2383° LS, 106.9756° BT (Bekasi Cyber Sector). Kunci otorisasi: ALPHA-7749-X.";
+            updateCapacityCounter();
+            playTone(680, 'sine', 0.05);
+        }
+
+        // PRNG XOR-Stream Cipher sederhana namun deterministik dari password
+        function xorCipherBytes(byteArray, password) {
+            if (!password) return byteArray;
+            let seed = 2166136261;
+            for (let i = 0; i < password.length; i++) {
+                seed ^= password.charCodeAt(i);
+                seed = Math.imul(seed, 16777619);
+            }
+            const out = new Uint8Array(byteArray.length);
+            for (let i = 0; i < byteArray.length; i++) {
+                seed ^= seed << 13;
+                seed ^= seed >>> 17;
+                seed ^= seed << 5;
+                out[i] = byteArray[i] ^ (seed & 0xFF);
+            }
+            return out;
+        }
+
+        // =========================================================================
+        // 8. ENCODE & DECODE LSB (DENGAN HEADER MAGIC "STEG" + FLAGS)
+        // =========================================================================
+        function encodeLSB() {
+            if (!state.originalImageData) return;
+
+            const message = document.getElementById('secret-message-input').value;
+            const password = document.getElementById('encode-password').value;
+            const bitDepth = state.bitDepth;
+
+            const rawBytes = new TextEncoder().encode(message);
+            const maxBytes = getMaxCapacityBytes(state.originalImageData, bitDepth);
+            if (rawBytes.length === 0 || rawBytes.length > maxBytes) {
+                showToast('Ukuran pesan tidak valid atau melebihi kapasitas.', 'error');
+                return;
+            }
+
+            // Enkripsi payload jika password diisi
+            const isEncrypted = password.length > 0;
+            const payloadBytes = isEncrypted ? xorCipherBytes(rawBytes, password) : rawBytes;
+
+            // Susun paket lengkap:
+            // [0..3] = 'S','T','E','G'
+            // [4]    = flags: bit 0..3 = bitDepth (1, 2, atau 4), bit 7 (0x80) = isEncrypted
+            // [5..8] = panjang payload (32-bit Big Endian)
+            // [9..]  = payloadBytes
+            const packet = new Uint8Array(9 + payloadBytes.length);
+            packet.set(MAGIC_BYTES, 0);
+            packet[4] = (bitDepth & 0x0F) | (isEncrypted ? 0x80 : 0x00);
+            const len = payloadBytes.length;
+            packet[5] = (len >>> 24) & 0xFF;
+            packet[6] = (len >>> 16) & 0xFF;
+            packet[7] = (len >>> 8) & 0xFF;
+            packet[8] = len & 0xFF;
+            packet.set(payloadBytes, 9);
+
+            // Ubah paket menjadi deretan bit
+            const totalBits = packet.length * 8;
+            const bits = new Uint8Array(totalBits);
+            let bIdx = 0;
+            for (let i = 0; i < packet.length; i++) {
+                for (let b = 7; b >= 0; b--) {
+                    bits[bIdx++] = (packet[i] >>> b) & 1;
+                }
+            }
+
+            // Salin piksel original
+            const width = state.originalImageData.width;
+            const height = state.originalImageData.height;
+            const stegoData = new ImageData(
+                new Uint8ClampedArray(state.originalImageData.data),
+                width,
+                height
+            );
+            const pixels = stegoData.data;
+
+            // Header (72 bit pertama) selalu ditulis dengan 1-bit LSB pada 24 piksel pertama
+            // agar decoder selalu bisa membaca signature & bitDepth secara otomatis!
+            let bitCursor = 0;
+            let pixelCursor = 0;
+
+            while (bitCursor < 72 && pixelCursor < pixels.length) {
+                pixels[pixelCursor + 3] = 255;
+                for (let ch = 0; ch < 3 && bitCursor < 72; ch++) {
+                    pixels[pixelCursor + ch] = (pixels[pixelCursor + ch] & 0xFE) | bits[bitCursor++];
+                }
+                pixelCursor += 4;
+            }
+
+            // Sisa bit payload ditulis menggunakan bitDepth pilihan (1, 2, atau 4 bit per channel)
+            const clearMask = (0xFF << bitDepth) & 0xFF;
+            while (bitCursor < totalBits && pixelCursor < pixels.length) {
+                pixels[pixelCursor + 3] = 255;
+                for (let ch = 0; ch < 3 && bitCursor < totalBits; ch++) {
+                    let chunk = 0;
+                    for (let k = 0; k < bitDepth; k++) {
+                        const nextBit = bitCursor < totalBits ? bits[bitCursor++] : 0;
+                        chunk = (chunk << 1) | nextBit;
+                    }
+                    pixels[pixelCursor + ch] = (pixels[pixelCursor + ch] & clearMask) | chunk;
+                }
+                pixelCursor += 4;
+            }
+
+            // Efek animasi scanner singkat
+            const scanLine = document.getElementById('encode-scan-line');
+            scanLine.classList.remove('hidden');
+
+            setTimeout(() => {
+                scanLine.classList.add('hidden');
+
+                const canvas = document.getElementById('work-canvas');
+                canvas.width = width;
+                canvas.height = height;
+                canvas.getContext('2d').putImageData(stegoData, 0, 0);
+                const stegoUrl = canvas.toDataURL('image/png');
+
+                state.stegoImageData = stegoData;
+                state.stegoDataUrl = stegoUrl;
+                state.lastPayloadBytes = payloadBytes.length;
+                state.lastEncrypted = isEncrypted;
+
+                document.getElementById('encode-preview-img').src = stegoUrl;
+                document.getElementById('encode-status-badge').textContent = `STEGO ${bitDepth}-BIT PNG`;
+                document.getElementById('encode-status-badge').className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+                document.getElementById('btn-download-stego').href = stegoUrl;
+                document.getElementById('encode-success-summary').innerHTML =
+                    `Berhasil menanam <strong>${payloadBytes.length} byte</strong> (${bitDepth}-bit LSB${isEncrypted ? ', terenkripsi' : ''}). Siap dianalisis di Lab Forensik.`;
+                document.getElementById('encode-result-actions').classList.remove('hidden');
+                document.getElementById('use-generated-stego-box').classList.remove('hidden');
+
+                // Jalankan analisis forensik otomatis
+                analyzeImageDifference();
+                document.getElementById('badge-analysis-ready').classList.remove('hidden');
+
+                showToast('Pesan berhasil disisipkan ke piksel gambar!', 'success');
+            }, 380);
+        }
+
+        function handleDecodeUpload(event) {
+            const file = event.target.files[0];
+            if (file) processImageFile(file, false);
+        }
+
+        function loadGeneratedStegoToDecode() {
+            if (!state.stegoImageData || !state.stegoDataUrl) return;
+            state.decodeImageData = state.stegoImageData;
+            document.getElementById('decode-preview-img').src = state.stegoDataUrl;
+            document.getElementById('decode-preview-wrapper').classList.remove('hidden');
+            // Otomatis salin password jika baru saja dibuat di sesi yang sama
+            const encPass = document.getElementById('encode-password').value;
+            if (encPass && !document.getElementById('decode-password').value) {
+                document.getElementById('decode-password').value = encPass;
+            }
+            decodeLSB();
+        }
+
+        function decodeLSB() {
+            if (!state.decodeImageData) {
+                showToast('Unggah gambar Stego terlebih dahulu.', 'error');
+                return;
+            }
+
+            const pixels = state.decodeImageData.data;
+            if (pixels.length < 24 * 4) {
+                showToast('Resolusi gambar terlalu kecil.', 'error');
+                return;
+            }
+
+            // Baca 72 bit header dari 24 piksel pertama (selalu 1-bit LSB)
+            const headerBits = new Uint8Array(72);
+            let hIdx = 0;
+            let pIdx = 0;
+            while (hIdx < 72 && pIdx < pixels.length) {
+                for (let ch = 0; ch < 3 && hIdx < 72; ch++) {
+                    headerBits[hIdx++] = pixels[pIdx + ch] & 1;
+                }
+                pIdx += 4;
+            }
+
+            const headerBytes = new Uint8Array(9);
+            for (let i = 0; i < 9; i++) {
+                let val = 0;
+                for (let b = 0; b < 8; b++) {
+                    val = (val << 1) | headerBits[i * 8 + b];
+                }
+                headerBytes[i] = val;
+            }
+
+            // Validasi Magic Signature "STEG"
+            const isMagicValid = MAGIC_BYTES.every((m, idx) => headerBytes[idx] === m);
+            const outBox = document.getElementById('decoded-output-box');
+
+            if (!isMagicValid) {
+                outBox.innerHTML = `<span class="text-rose-400">[ERROR] Signature 'STEG' tidak ditemukan pada bit LSB gambar ini.\nKemungkinan gambar ini bersih atau telah mengalami kompresi lossy (JPG/WhatsApp).</span>`;
+                document.getElementById('decode-meta-info').classList.add('hidden');
+                document.getElementById('btn-copy-decoded').classList.add('hidden');
+                showToast('Tidak ditemukan data steganografi valid.', 'error');
+                return;
+            }
+
+            const flags = headerBytes[4];
+            const bitDepth = flags & 0x0F;
+            const isEncrypted = (flags & 0x80) !== 0;
+            const payloadLen = ((headerBytes[5] << 24) | (headerBytes[6] << 16) | (headerBytes[7] << 8) | headerBytes[8]) >>> 0;
+
+            const maxCap = getMaxCapacityBytes(state.decodeImageData, bitDepth);
+            if (![1, 2, 4].includes(bitDepth) || payloadLen === 0 || payloadLen > maxCap) {
+                outBox.innerHTML = `<span class="text-rose-400">[ERROR] Header korup (BitDepth: ${bitDepth}, Panjang: ${payloadLen} byte).</span>`;
+                showToast('Header data rusak.', 'error');
+                return;
+            }
+
+            // Ekstrak payloadBits mulai dari piksel ke-24
+            const totalPayloadBits = payloadLen * 8;
+            const payloadBits = new Uint8Array(totalPayloadBits);
+            let pbIdx = 0;
+
+            while (pbIdx < totalPayloadBits && pIdx < pixels.length) {
+                for (let ch = 0; ch < 3 && pbIdx < totalPayloadBits; ch++) {
+                    const val = pixels[pIdx + ch];
+                    for (let k = bitDepth - 1; k >= 0 && pbIdx < totalPayloadBits; k--) {
+                        payloadBits[pbIdx++] = (val >>> k) & 1;
+                    }
+                }
+                pIdx += 4;
+            }
+
+            let payloadBytes = new Uint8Array(payloadLen);
+            for (let i = 0; i < payloadLen; i++) {
+                let bVal = 0;
+                for (let b = 0; b < 8; b++) {
+                    bVal = (bVal << 1) | payloadBits[i * 8 + b];
+                }
+                payloadBytes[i] = bVal;
+            }
+
+            // Dekripsi jika terenkripsi
+            const password = document.getElementById('decode-password').value;
+            if (isEncrypted) {
+                if (!password) {
+                    showToast('Pesan ini terenkripsi! Masukkan kata sandi untuk mendekripsi.', 'error');
+                }
+                payloadBytes = xorCipherBytes(payloadBytes, password);
+            }
+
+            const finalText = new TextDecoder('utf-8', { fatal: false }).decode(payloadBytes);
+
+            // Efek animasi dekripsi matrix singkat sebelum menampilkan teks asli
+            animateMatrixReveal(outBox, finalText);
+
+            document.getElementById('decode-signature-badge').textContent =
+                `SIGNATURE: STEG (${bitDepth}-BIT${isEncrypted ? ' • ENCRYPTED' : ''})`;
+            document.getElementById('decoded-byte-length').textContent = `${payloadLen} byte diekstrak`;
+            document.getElementById('decode-meta-info').classList.remove('hidden');
+            document.getElementById('btn-copy-decoded').classList.remove('hidden');
+
+            showToast('Pesan rahasia berhasil diekstrak!', 'success');
+        }
+
+        function animateMatrixReveal(element, finalText) {
+            const chars = '01ABCDEF#$@%&*';
+            let step = 0;
+            const maxSteps = 8;
+            const interval = setInterval(() => {
+                step++;
+                if (step >= maxSteps) {
+                    clearInterval(interval);
+                    element.textContent = finalText;
+                    return;
+                }
+                let scrambled = '';
+                for (let i = 0; i < Math.min(finalText.length, 160); i++) {
+                    if (finalText[i] === ' ' || finalText[i] === '\n') {
+                        scrambled += finalText[i];
+                    } else if (i < (finalText.length * step) / maxSteps) {
+                        scrambled += finalText[i];
+                    } else {
+                        scrambled += chars[Math.floor(Math.random() * chars.length)];
+                    }
+                }
+                element.textContent = scrambled;
+            }, 35);
+        }
+
+        function copyDecodedText() {
+            const text = document.getElementById('decoded-output-box').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Pesan disalin ke clipboard!', 'success');
+        }
+
+        // =========================================================================
+        // 9. LAB FORENSIK: ANALISIS MSE, PSNR, SPLIT SLIDER, BIT-PLANE & HISTOGRAM
+        // =========================================================================
+        function runDemoAnalysis() {
+            loadPresetSample('cyberpunk', () => {
+                insertDummySecret();
+                encodeLSB();
+                setTimeout(() => switchTab('analyze'), 420);
+            });
+        }
+
+        function analyzeImageDifference() {
+            if (!state.originalImageData || !state.stegoImageData) return;
+
+            document.getElementById('analyze-empty-banner').classList.add('hidden');
+            document.getElementById('analyze-dashboard').classList.remove('hidden');
+
+            const orig = state.originalImageData.data;
+            const stego = state.stegoImageData.data;
+            const totalPixels = state.originalImageData.width * state.originalImageData.height;
+
+            let changedPixels = 0;
+            let bitFlips = 0;
+            let sqErrSum = 0;
+            let maxDelta = 0;
+
+            for (let i = 0; i < orig.length; i += 4) {
+                let pixelChanged = false;
+                for (let ch = 0; ch < 3; ch++) {
+                    const oVal = orig[i + ch];
+                    const sVal = stego[i + ch];
+                    const diff = Math.abs(oVal - sVal);
+                    if (diff > 0) {
+                        pixelChanged = true;
+                        maxDelta = Math.max(maxDelta, diff);
+                        sqErrSum += diff * diff;
+                    }
+                    // Hitung jumlah bit yang berbeda (Hamming distance)
+                    let xor = oVal ^ sVal;
+                    while (xor > 0) {
+                        bitFlips += xor & 1;
+                        xor >>= 1;
+                    }
+                }
+                if (pixelChanged) changedPixels++;
+            }
+
+            const mse = sqErrSum / (totalPixels * 3);
+            let psnrStr = '∞ dB';
+            let psnrQuality = 'Identik sempurna';
+            if (mse > 0) {
+                const psnr = 10 * Math.log10((255 * 255) / mse);
+                psnrStr = `${psnr.toFixed(2)} dB`;
+                if (psnr >= 50) psnrQuality = 'Tak terdeteksi mata (>50 dB)';
+                else if (psnr >= 40) psnrQuality = 'Sangat halus (40–50 dB)';
+                else psnrQuality = 'Terlihat noise visual (<40 dB)';
+            }
+
+            const changedPct = ((changedPixels / totalPixels) * 100).toFixed(3);
+
+            document.getElementById('metric-changed-pixels').textContent = changedPixels.toLocaleString('id-ID');
+            document.getElementById('metric-changed-percent').textContent = `${changedPct}% dari ${totalPixels.toLocaleString('id-ID')} px`;
+            document.getElementById('metric-mse').textContent = mse.toFixed(6);
+            document.getElementById('metric-psnr').textContent = psnrStr;
+            document.getElementById('metric-psnr-badge').textContent = psnrQuality;
+            document.getElementById('metric-bit-flips').textContent = `${bitFlips.toLocaleString('id-ID')} bit`;
+            document.getElementById('metric-max-diff').textContent = `Delta RGB maks: ±${maxDelta}`;
+
+            // Kesimpulan Forensik Cerdas
+            const conclusion = document.getElementById('analysis-conclusion-text');
+            if (state.bitDepth === 1) {
+                conclusion.innerHTML = `
+                    Pada mode <strong>1-Bit LSB</strong>, nilai <strong>PSNR mencapai ${psnrStr}</strong> dengan perubahan intensitas maksimum hanya <strong>±${maxDelta}</strong> dari skala 255. Mata manusia tidak mampu membedakan kedua gambar secara langsung. Namun, alat forensik <em>LSB Bit-Plane Viewer</em> dan <em>Peta Perbedaan</em> berhasil mendeteksi anomali pada <strong>${changedPixels.toLocaleString('id-ID')} piksel (${changedPct}%)</strong> di bagian atas citra tempat <strong>${bitFlips.toLocaleString('id-ID')} bit</strong> mengalami perubahan nilai biner.
+                `;
+            } else {
+                conclusion.innerHTML = `
+                    Anda menggunakan mode <strong>${state.bitDepth}-Bit LSB</strong> yang meningkatkan kapasitas penyimpanan, namun menurunkan PSNR menjadi <strong>${psnrStr}</strong> dengan pergeseran warna hingga <strong>±${maxDelta}</strong> level. Gunakan fitur <strong>Zoom 4x</strong> pada komparasi geser untuk melihat artefak halus pada area gradien gambar.
+                `;
+            }
+
+            renderSplitCanvases();
+            renderForensicMap();
+            renderRgbHistogram();
+            inspectFirstModifiedPixel();
+        }
+
+        // Split-Screen Slider Rendering & Interaksi
+        function renderSplitCanvases() {
+            const w = state.originalImageData.width;
+            const h = state.originalImageData.height;
+
+            const cOrig = document.getElementById('canvas-split-orig');
+            const cStego = document.getElementById('canvas-split-stego');
+            cOrig.width = w; cOrig.height = h;
+            cStego.width = w; cStego.height = h;
+
+            cOrig.getContext('2d').putImageData(state.originalImageData, 0, 0);
+            cStego.getContext('2d').putImageData(state.stegoImageData, 0, 0);
+
+            updateSplitPosition(state.splitPercent);
+        }
+
+        function updateSplitPosition(pct) {
+            state.splitPercent = pct;
+            document.getElementById('split-range-input').value = pct;
+            document.getElementById('split-orig-clip').style.width = `${pct}%`;
+            document.getElementById('split-divider').style.left = `${pct}%`;
+        }
+
+        function setZoomLevel(z) {
+            state.zoomLevel = z;
+            [1, 2, 4].forEach(lvl => {
+                const btn = document.getElementById(`zoom-btn-${lvl}`);
+                btn.className = lvl === z
+                    ? 'px-2 py-0.5 rounded text-[11px] font-mono bg-cyan-600 text-white'
+                    : 'px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white';
+            });
+            document.getElementById('split-canvas-wrapper').style.transform = `scale(${z})`;
+        }
+
+        // Peta Forensik & LSB Plane Viewer
+        function changeForensicMode(mode) {
+            state.forensicMode = mode;
+            playTone(600, 'sine', 0.05);
+            renderForensicMap();
+        }
+
+        function renderForensicMap() {
+            if (!state.originalImageData || !state.stegoImageData) return;
+
+            const w = state.originalImageData.width;
+            const h = state.originalImageData.height;
+            const canvas = document.getElementById('canvas-forensic-map');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            const outImg = ctx.createImageData(w, h);
+
+            const orig = state.originalImageData.data;
+            const stego = state.stegoImageData.data;
+            const out = outImg.data;
+            const mode = state.forensicMode;
+
+            for (let i = 0; i < orig.length; i += 4) {
+                const dR = Math.abs(orig[i] - stego[i]);
+                const dG = Math.abs(orig[i + 1] - stego[i + 1]);
+                const dB = Math.abs(orig[i + 2] - stego[i + 2]);
+
+                if (mode === 'neon') {
+                    const changed = (dR + dG + dB) > 0;
+                    out[i]     = changed ? 236 : 8;
+                    out[i + 1] = changed ? 72  : 12;
+                    out[i + 2] = changed ? 153 : 24;
+                    out[i + 3] = 255;
+                } else if (mode === 'amp50') {
+                    out[i]     = Math.min(255, dR * 50);
+                    out[i + 1] = Math.min(255, dG * 50);
+                    out[i + 2] = Math.min(255, dB * 50);
+                    out[i + 3] = 255;
+                } else if (mode === 'raw') {
+                    out[i]     = dR;
+                    out[i + 1] = dG;
+                    out[i + 2] = dB;
+                    out[i + 3] = 255;
+                } else if (mode.startsWith('lsb_')) {
+                    const ch = mode === 'lsb_r' ? 0 : mode === 'lsb_g' ? 1 : 2;
+                    const lsbBit = stego[i + ch] & 1;
+                    const val = lsbBit * 255;
+                    out[i]     = mode === 'lsb_r' ? val : val * 0.2;
+                    out[i + 1] = mode === 'lsb_g' ? val : val * 0.8;
+                    out[i + 2] = mode === 'lsb_b' ? val : val * 0.9;
+                    out[i + 3] = 255;
+                }
+            }
+
+            ctx.putImageData(outImg, 0, 0);
+        }
+
+        // Grafik Histogram RGB Overlay
+        function renderRgbHistogram() {
+            const canvas = document.getElementById('canvas-histogram');
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(320, rect.width || 360);
+            canvas.height = 176;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const orig = state.originalImageData.data;
+            const stego = state.stegoImageData.data;
+
+            const histOrig = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+            const histStego = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+
+            for (let i = 0; i < orig.length; i += 4) {
+                histOrig[0][orig[i]]++;
+                histOrig[1][orig[i + 1]]++;
+                histOrig[2][orig[i + 2]]++;
+
+                histStego[0][stego[i]]++;
+                histStego[1][stego[i + 1]]++;
+                histStego[2][stego[i + 2]]++;
+            }
+
+            let maxFreq = 1;
+            for (let ch = 0; ch < 3; ch++) {
+                for (let v = 1; v < 255; v++) {
+                    maxFreq = Math.max(maxFreq, histOrig[ch][v], histStego[ch][v]);
+                }
+            }
+
+            // Grid tipis
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+            ctx.lineWidth = 1;
+            for (let g = 1; g <= 3; g++) {
+                const gy = (h / 4) * g;
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+            }
+
+            const colors = ['#f43f5e', '#10b981', '#38bdf8'];
+            for (let ch = 0; ch < 3; ch++) {
+                // Kurva Original (Garis putus-putus)
+                ctx.save();
+                ctx.strokeStyle = colors[ch];
+                ctx.globalAlpha = 0.45;
+                ctx.setLineDash([3, 3]);
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                for (let v = 0; v < 256; v++) {
+                    const x = (v / 255) * w;
+                    const y = h - (Math.min(histOrig[ch][v], maxFreq) / maxFreq) * (h - 12);
+                    if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // Kurva Stego (Garis solid)
+                ctx.strokeStyle = colors[ch];
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (let v = 0; v < 256; v++) {
+                    const x = (v / 255) * w;
+                    const y = h - (Math.min(histStego[ch][v], maxFreq) / maxFreq) * (h - 12);
+                    if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        }
+
+        // Inspektor Piksel Interaktif (Klik & Drag Slider)
+        function setupInteractiveCanvasInspectors() {
+            const splitViewport = document.getElementById('split-viewport');
+            let isDragging = false;
+
+            function handlePointerMove(clientX) {
+                const rect = splitViewport.getBoundingClientRect();
+                const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+                updateSplitPosition(pct.toFixed(1));
+            }
+
+            splitViewport.addEventListener('mousedown', e => {
+                isDragging = true;
+                handlePointerMove(e.clientX);
+                inspectFromCanvasEvent(e, document.getElementById('canvas-split-stego'));
+            });
+            window.addEventListener('mousemove', e => {
+                if (isDragging) handlePointerMove(e.clientX);
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            splitViewport.addEventListener('touchstart', e => {
+                isDragging = true;
+                if (e.touches[0]) handlePointerMove(e.touches[0].clientX);
+            }, { passive: true });
+            splitViewport.addEventListener('touchmove', e => {
+                if (isDragging && e.touches[0]) handlePointerMove(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchend', () => { isDragging = false; });
+
+            // Klik pada peta forensik untuk inspeksi piksel
+            const forensicCanvas = document.getElementById('canvas-forensic-map');
+            forensicCanvas.addEventListener('click', e => {
+                inspectFromCanvasEvent(e, forensicCanvas);
+                playTone(720, 'sine', 0.04);
+            });
+        }
+
+        function inspectFromCanvasEvent(e, canvasEl) {
+            if (!state.originalImageData || !state.stegoImageData) return;
+            const rect = canvasEl.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            const scaleX = state.originalImageData.width / rect.width;
+            const scaleY = state.originalImageData.height / rect.height;
+            const x = Math.max(0, Math.min(state.originalImageData.width - 1, Math.floor((e.clientX - rect.left) * scaleX)));
+            const y = Math.max(0, Math.min(state.originalImageData.height - 1, Math.floor((e.clientY - rect.top) * scaleY)));
+
+            inspectPixelAt(x, y);
+        }
+
+        function inspectFirstModifiedPixel() {
+            if (!state.originalImageData || !state.stegoImageData) return;
+            const w = state.originalImageData.width;
+            const orig = state.originalImageData.data;
+            const stego = state.stegoImageData.data;
+
+            for (let p = 0; p < orig.length / 4; p++) {
+                const i = p * 4;
+                if (orig[i] !== stego[i] || orig[i + 1] !== stego[i + 1] || orig[i + 2] !== stego[i + 2]) {
+                    inspectPixelAt(p % w, Math.floor(p / w));
+                    return;
+                }
+            }
+            inspectPixelAt(0, 0);
+        }
+
+        function inspectPixelAt(x, y) {
+            if (!state.originalImageData || !state.stegoImageData) return;
+            const w = state.originalImageData.width;
+            const idx = (y * w + x) * 4;
+
+            const orig = state.originalImageData.data;
+            const stego = state.stegoImageData.data;
+
+            const oRGB = [orig[idx], orig[idx + 1], orig[idx + 2]];
+            const sRGB = [stego[idx], stego[idx + 1], stego[idx + 2]];
+
+            const changed = oRGB[0] !== sRGB[0] || oRGB[1] !== sRGB[1] || oRGB[2] !== sRGB[2];
+
+            document.getElementById('insp-coord').textContent = `Koordinat: (X: ${x}, Y: ${y})`;
+            const statusEl = document.getElementById('insp-status');
+            if (changed) {
+                statusEl.textContent = 'BIT TERMODIFIKASI';
+                statusEl.className = 'px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40';
+            } else {
+                statusEl.textContent = 'IDENTIK / TIDAK BERUBAH';
+                statusEl.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+            }
+
+            document.getElementById('insp-orig-swatch').style.backgroundColor = `rgb(${oRGB.join(',')})`;
+            document.getElementById('insp-orig-rgb').textContent = `RGB(${oRGB.join(', ')})`;
+
+            document.getElementById('insp-stego-swatch').style.backgroundColor = `rgb(${sRGB.join(',')})`;
+            document.getElementById('insp-stego-rgb').textContent = `RGB(${sRGB.join(', ')})`;
+
+            const labels = ['R', 'G', 'B'];
+            const bitDepth = state.bitDepth;
+            const splitPoint = 8 - bitDepth;
+
+            let origHtml = '';
+            let stegoHtml = '';
+
+            for (let c = 0; c < 3; c++) {
+                const oBin = oRGB[c].toString(2).padStart(8, '0');
+                const sBin = sRGB[c].toString(2).padStart(8, '0');
+                const chDiff = oRGB[c] !== sRGB[c];
+
+                origHtml += `<div><span class="text-slate-500">${labels[c]}:</span> ${oBin.slice(0, splitPoint)}<span class="text-cyan-400 font-bold underline">${oBin.slice(splitPoint)}</span></div>`;
+                stegoHtml += `<div><span class="text-slate-500">${labels[c]}:</span> ${sBin.slice(0, splitPoint)}<span class="${chDiff ? 'text-pink-400 bg-pink-500/20 px-0.5 rounded' : 'text-emerald-400'} font-bold underline">${sBin.slice(splitPoint)}</span></div>`;
+            }
+
+            document.getElementById('insp-orig-bits').innerHTML = origHtml;
+            document.getElementById('insp-stego-bits').innerHTML = stegoHtml;
+        }
+
+        // =========================================================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initBackgroundGrid();
+            initSampleThumbnails();
+            setupDragAndDrop();
+            setupInteractiveCanvasInspectors();
+        });
+    </script>
+</body>
+</html>
